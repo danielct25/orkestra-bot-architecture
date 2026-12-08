@@ -32,6 +32,7 @@ Daniel Candido | Sr. Product Manager | AI Strategy
 | C12 | **Mapeamento Bot → Orkestra OS:** Discovery: NORTH, PROBE, GATE; Delivery: BLUEPRINT, FORGE; Operations: ORBIT, PROOF, PULSE; 13 skills e 42 micro-frameworks. O mapeamento é opcional no modo independente e nunca bloqueia um run independente. | §3.3 |
 | C13 | **FinOps:** roteamento em cascata, prompt caching, processamento em lote, orçamentos por tenant e projeto, alertas em 70% e 90% e bloqueio em 100% (`FAILED_BUDGET`). | §5 |
 | C14 | **Homologação:** novos testes EV-08 (modo paralelo acoplado), EV-09 (modo independente), EV-10 (não-bloqueio e isolamento de falha), EV-11 (completude de traço) e EV-12 (Tool Registry deny-by-default). | §7, §8, §9 |
+| C15 | **v1.1 — atualização 08/dez/2026:** inclusão da skill bot-audit, rascunho 0.1.0-draft, seção 10. | §10 |
 
 ## 0. Modo Paralelo Opcional, Não-Exclusivo, Não-Impeditive
 
@@ -707,6 +708,77 @@ EV-01 a EV-07 cobrem isolamento, DLP, prompt injection, taxonomia de evidências
   - [ ] EV-12: Tool Registry deny-by-default validado, incluindo MCP fora da allowlist [Premissa].
   - [ ] Kill Switch escopado por modo validado: desligar o Bot não desliga o Orkestra OS, e vice-versa [Premissa].
 
+## 10. Skill de Auditoria bot-audit — Rascunho v0.1.0-draft
+Status: rascunho para teste em bots reais, [Premissa]. A skill bot-audit entra nesta v1.1 como camada de revisão da execução do Bot, não como norma do Orkestra OS v3.3 e não como framework novo do catálogo da v3.3 [Premissa]. Decisor nominal: Daniel Candido [Evidência]. Regra de promoção: só vira nó próprio na v3.4 após uso medido, pela regra M5 da v3.3 (o catálogo evolui por uso, com poda por uso e remoção só por decisão nominal) [Evidência].
+A skill é um meta-bot que audita os outros bots antes de eles entrarem em produção e quando uma eval cai. Entrega três coisas, sempre nesta ordem: diagnóstico, proposta de reescrita das instruções e testes de validação [Premissa]. Nenhuma alteração é aplicada em outro bot sem aprovação do decisor nominal, registrada [Premissa]. As auditorias aprovadas viram casos para o Golden Dataset de 50 casos e alimentam as evals EV-01 a EV-12, aplicadas ao bot em si, e não só à tarefa que ele executa [Premissa].
+O modelo de referência é o agente auditor da plataforma OpenBot, que audita bots existentes em seis frentes — perfil, instruções e AGENTS.md, skills, memórias, routines e delegação — e só altera outro bot com aprovação do usuário [Evidência]. O OpenBot serve como referência de desenho, não como operador: não deve ser adicionado a nada com acesso a dados do MPRJ ou da EDS, e a qualidade dele não pode ser avaliada pela página de vitrine, que não mostra a skill, os critérios nem resultados [Premissa].
+### 10.1 Frontmatter e corpo normativo em 7 passos
+A skill já nasce no formato do padrão aberto Agent Skills: um arquivo SKILL.md com frontmatter em YAML, divulgação progressiva do conteúdo (progressive disclosure) e lista explícita de ferramentas permitidas (allowed-tools) [Evidência]. No padrão, o agente lê apenas nome e descrição na partida — cerca de 100 tokens por skill —, carrega o corpo completo só quando a tarefa combina com a descrição e abre arquivos de referência apenas quando as instruções pedem [Evidência]. É isso que garante portabilidade real entre Muse, Cursor, Codex e Gemini, em vez de uma skill presa a uma única ferramenta [Premissa].
+Frontmatter proposto:
+```yaml
+name: bot-audit
+description: Audita um bot do Orkestra Bot antes da entrada em produção ou quando uma eval cai. Examina perfil, AGENTS.md, skills, memórias, routines, delegação, harness, segurança, traces e handoffs. Entrega diagnóstico, proposta de reescrita e testes de validação. Use quando um bot novo for promovido, quando EV-01 a EV-12 reprovarem um bot ou quando houver suspeita de regressão, loop, desvio de objetivo ou falha em cascata. Não altera nenhum bot sem aprovação do decisor nominal.
+allowed-tools:
+  - read
+  - search
+license: MIT
+metadata:
+  orkestra:
+    version: "0.1.0-draft"
+    target: "orkestra-bot-v1.1"
+    decisor: "Daniel Candido"
+    trace: "trace_id = run_id"
+```
+Corpo normativo, em 7 passos [Premissa]:
+1. Declarar o escopo. Nomear o bot auditado, a versão das suas instruções, o modelo-alvo, o modo de delegação (paralelo ou independente) e o motivo da auditoria: promoção, reprovação em eval ou regressão suspeita.
+2. Inventariar antes de julgar. Listar perfil, AGENTS.md, skills carregadas, memórias, routines, ferramentas permitidas no Tool Registry do tenant e regras de delegação. O que não estiver no inventário não entra no diagnóstico.
+3. Auditar as dez dimensões da seção 10.2, registrando para cada achado: arquivo e trecho, dimensão, severidade, evidência no trace e a premissa que o trecho carrega.
+4. Separar evidência de premissa. Todo achado é marcado como [Evidência], quando vem de trace, teste ou arquivo, ou [Premissa], quando é inferência a confirmar.
+5. Propor a reescrita como diferença, não como substituição. Cada proposta mostra o texto atual, o texto proposto e o efeito esperado mensurável.
+6. Gerar os testes de validação antes de pedir aprovação. Nenhuma proposta vai ao decisor sem o teste que a prova ou a reprova.
+7. Parar no gate. A skill termina na entrega do pacote de auditoria. Aplicar a reescrita, promover o bot ou arquivar o caso exige decisão nominal registrada.
+Quando usar: bot novo prestes a entrar em produção; queda ou reprovação nas evals EV-01 a EV-12; suspeita de comportamento fora do desenho, como repetição de passos, desvio de objetivo ou erro propagado entre bots [Premissa]. Não usar para auditar a tarefa de negócio em si — isso é papel das evals existentes —, para alterar um bot em produção sem gate, nem para auditar agentes de terceiros fora do Orkestra Bot [Premissa].
+### 10.2 As dez dimensões de auditoria
+As seis primeiras dimensões vêm do modelo do OpenBot. As quatro últimas vêm do estado da arte revisado na seção 10.4 e cobrem o que aquele checklist não cobre: o harness em volta do modelo, a segurança agêntica, a prova por traces e a falha que passa de um bot para outro [Premissa].
+1. Perfil — papel, limites e critério de parada explícitos.
+2. Instruções e AGENTS.md — instruções sem contradição, sem regra órfã e sem duplicação.
+3. Skills — frontmatter válido, descrição que dispara certo, allowed-tools mínimo.
+4. Memórias — memória episódica separada da semântica; sem PII fora da política de DLP.
+5. Routines — rotina com gatilho, dono e condição de encerramento definidos.
+6. Delegação — modo paralelo ou independente justificado; sem delegação em cadeia sem limite.
+7. Harness — limites, resets e andaimes herdados de modelos antigos, por modelo-alvo.
+8. Segurança — riscos ASI01 a ASI10 mapeados; Tool Registry em least privilege por tenant.
+9. Traces e contratos — trace_id = run_id; contrato por passo; replay possível a partir do trace.
+10. Handoffs e verificação — cada passagem entre bots é checada; verificação não é só do resultado final.
+Critérios de severidade [Premissa]:
+- Bloqueante: o bot pode agir fora do escopo, vazar dado, delegar sem limite ou alterar outro bot sem gate. O bot não entra em produção.
+- Alta: o bot cumpre a tarefa, mas com loop, repetição de passos, custo sem teto ou verificação fraca.
+- Média: instrução ambígua, memória mal separada ou routine sem dono, sem efeito imediato em produção.
+- Baixa: melhoria de clareza, portabilidade ou economia de contexto, sem risco funcional.
+Um achado bloqueante reprova a auditoria inteira, mesmo que as outras nove dimensões estejam aprovadas [Premissa]. Achados de severidade alta exigem reescrita proposta e teste de validação no mesmo pacote [Premissa].
+### 10.3 Fluxo em 5 etapas e gates
+1. Abertura: registro da auditoria com trace_id = run_id, bot, versão, modelo-alvo e motivo [Premissa].
+2. Inventário e auditoria: execução das dez dimensões, com achados marcados como [Evidência] ou [Premissa] [Premissa].
+3. Pacote de auditoria: diagnóstico por dimensão, propostas de reescrita em formato de diferença e testes de validação correspondentes [Premissa].
+4. Gate do decisor nominal: Daniel aprova, aprova parcialmente ou reprova cada proposta. Sem registro dessa decisão, nada muda [Premissa].
+5. Aplicação e reteste: as propostas aprovadas são aplicadas, os testes rodam e o resultado entra como caso no Golden Dataset, com o desfecho ligado às evals EV-01 a EV-12 [Premissa].
+Entregas de cada auditoria: relatório de diagnóstico, com severidade e evidência por achado; conjunto de reescritas propostas, cada uma com efeito esperado mensurável; conjunto de testes de validação, prontos para rodar antes e depois da aplicação; registro da decisão nominal e do resultado do reteste, para o Golden Dataset [Premissa].
+### 10.4 Estado da arte: o que mais revisar no Orkestra Bot
+Cinco frentes do estado da arte mudam a revisão do Bot na v1.1. Para cada uma: o que é, o que muda no Bot e o que não adotar agora [Premissa].
+Agent Skills como padrão aberto. O formato Agent Skills foi publicado como padrão aberto em dezembro de 2025, mantido em agentskills.io, e adotado por um número crescente de ferramentas [Evidência]. A especificação é enxuta: SKILL.md com frontmatter (name e description obrigatórios), corpo em Markdown com menos de 500 linhas recomendado, arquivos de referência carregados sob demanda e allowed-tools para limitar o que a skill pode chamar [Evidência]. O que muda no Bot: as 13 skills do Orkestra OS e as skills do Bot devem ser auditadas contra esse formato — é a dimensão 3 da auditoria [Premissa]. O que não adotar agora: reescrever todas as skills de uma vez; a migração segue o uso, skill a skill, quando cada uma passar por auditoria [Premissa].
+Auditoria de harness, não só do bot. Um harness é o código em volta do modelo: limites de loop e de gasto, gestão de contexto, subagentes, textos injetados e código de abertura de sessão. Cada peça carrega uma premissa sobre o que o modelo da época não conseguia fazer; quando o modelo muda, a peça pode virar custo e teto de acerto, em vez de proteção [Premissa]. Ferramentas recentes de auditoria de harness procuram componentes escritos para modelos antigos e tratam cada remoção como hipótese a medir no modelo-alvo, nunca como corte automático [Evidência]. O que muda no Bot: a auditoria ganha a dimensão 7 e passa a ser feita por modelo-alvo [Premissa]. O que não adotar agora: remover andaimes por princípio. Gate, aprovação humana, teto de custo por sessão e Tool Registry continuam, porque são governança, não compensação de modelo [Premissa].
+Segurança agêntica: OWASP ASI e AgentDojo. A OWASP publicou em 9 de dezembro de 2025 o Top 10 para Aplicações Agênticas, com os riscos ASI01 a ASI10: desvio de objetivo do agente (goal hijack), uso indevido de ferramentas, abuso de identidade e privilégio, vulnerabilidade da cadeia de suprimento, execução inesperada de código, envenenamento de memória e contexto, comunicação insegura entre agentes, falhas em cascata, exploração da confiança humano-agente e agentes fora de controle [Evidência]. O AgentDojo é o complemento prático: ambiente de avaliação de ataques de injeção de prompt em agentes que usam ferramentas, com 97 tarefas realistas e 629 casos de teste de segurança, medindo ao mesmo tempo se o agente cumpre a tarefa do usuário e se o ataque o desvia [Evidência]. O que muda no Bot: a dimensão 8 passa a mapear cada bot contra ASI01 a ASI10, com atenção direta a três riscos já previstos no desenho do Orkestra — envenenamento de memória conversa com a separação entre memória episódica e semântica e com o classificador de PII; abuso de privilégio conversa com o Tool Registry por tenant em least privilege; e falhas em cascata conversam com a checagem de handoffs [Premissa]. Para os testes, o desenho do AgentDojo serve de modelo: tarefa legítima e tarefa injetada medidas separadamente, com verificação determinística do estado, e não só julgamento por outro modelo [Premissa]. O que não adotar agora: rodar o AgentDojo como está; os casos precisam ser traduzidos para tarefas do próprio Bot e entrar no Golden Dataset [Premissa].
+Garantia por traces e governança em runtime. A linha de assurance por traces trata cada passo do agente como um contrato verificável: o que podia ser chamado, com que argumentos, dentro de que custo e com que efeito. Com o trace completo, o run pode ser reproduzido (replay determinístico), falhas podem ser injetadas de propósito para testar a reação do bot e uma camada de governança em runtime pode permitir, reescrever ou bloquear a ação na fronteira entre a linguagem e a ação, antes de ela acontecer [Premissa]. O que muda no Bot: essa frente não cria infraestrutura nova; ela usa o que a v3.3 já decidiu — trace_id = run_id e spans em OpenTelemetry [Evidência]. A dimensão 9 da auditoria verifica se o trace de cada bot é suficiente para replay e se cada passo tem contrato [Premissa]. O que não adotar agora: governança em runtime bloqueando ações em produção antes de ela ser medida em casos reais; primeiro ela observa e registra, depois bloqueia [Premissa].
+Avaliação em quatro pilares e os modos de falha multi-agente. Avaliar um bot só pelo resultado final esconde onde ele falhou. O enquadramento útil separa quatro pilares — modelo de linguagem (LLM), memória, ferramentas e ambiente — e pontua cada um [Premissa]. A taxonomia MAST (Multi-Agent System Failure Taxonomy), de Cemri e coautores, dá o vocabulário empírico para isso: 14 modos de falha em três categorias, derivados de mais de 1.600 traces anotados de sistemas multi-agente, com concordância entre anotadores de κ = 0,88 [Evidência]. As categorias são problemas de especificação e desenho, desalinhamento entre agentes e verificação e encerramento da tarefa. Os modos mais frequentes incluem repetição de passos, divergência entre o que o agente raciocinou e o que executou, desconhecimento da condição de parada e falha em pedir esclarecimento [Evidência]. O que muda no Bot: os 14 modos viram rótulos dos achados nas dimensões 6 e 10, e a regra prática é checar cada handoff, porque o erro de um agente vira insumo do próximo e é ali que a falha em cascata começa [Premissa]. Os casos auditados, rotulados por modo de falha, são exatamente o material que o Golden Dataset precisa para crescer de forma útil [Premissa]. O que não adotar agora: importar percentuais de frequência da MAST como se fossem taxas do Orkestra Bot; eles servem para priorizar onde olhar, não como medida própria [Premissa].
+### 10.5 Plano de validação até a decisão da v3.4
+A skill entra em teste, não em norma. Pela regra M5 da v3.3, o catálogo só cresce por uso medido, com poda por uso e remoção apenas por decisão nominal [Evidência].
+1. Publicar a v1.1 do Orkestra Bot com a skill em rascunho, marcada como 0.1.0-draft, e atualizar o Git — sem apresentar a skill como norma da v3.3.
+2. Auditar os primeiros bots reais com a skill, começando pelos bots que vão entrar em produção e por um bot que já reprovou em eval.
+3. Coletar os casos no Golden Dataset, rotulados por dimensão e, quando aplicável, por modo de falha da MAST, separando [Evidência] de [Premissa].
+4. Medir o efeito: quantos achados bloqueantes a auditoria encontrou antes da produção, quantas reescritas aprovadas melhoraram a eval seguinte e qual o custo por auditoria, dentro do teto de US$ 0,50 por sessão já definido para a esteira.
+5. Decidir a promoção com o decisor nominal: se os casos mostrarem valor medido, a skill vira nó próprio na v3.4; se não, ela é podada ou removida, também por decisão nominal.
+A medição do Orkestra só fecha com dezembro completo, depois de 20 de dezembro de 2026. Até lá, qualquer número desta skill é sinal inicial, não resultado medido [Premissa].
+**Referências da seção 10:** OpenBot — agente construtor e auditor de bots: https://openbot.run/agents/q0mAYpIXHmcGpR6oIw1rcw • Agent Skills — especificação: https://learn.microsoft.com/en-us/agent-framework/agents/skills • OWASP Top 10 para Aplicações Agênticas: https://nhimg.org/owasp-top-10-for-agentic-applications-guide • AgentDojo: https://arxiv.org/html/2406.13352v2/ • Cemri et al. — Why Do Multi-Agent LLM Systems Fail?: https://openreview.net/pdf?id=wM521FqPvI • Auditoria de harness: https://max.nardit.com/articles/claude-code-harness-audit-older-model-assumptions • Orkestra Bot: https://github.com/danielct25/orkestra-bot-architecture • Orkestra OS: https://github.com/danielct25/orkestra-os
 
 ---
 

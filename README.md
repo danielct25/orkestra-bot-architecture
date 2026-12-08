@@ -21,6 +21,7 @@ A especificação inclui:
 - Envelopes canônicos de entrada e saída em JSON Schema
 - FinOps, DLP, HITL, Kill Switch e idempotência
 - Golden Dataset de 50 casos, traço observável (`trace_id = run_id`), Tool Registry, memória e prune por uso
+- Skill de auditoria `bot-audit` (rascunho v0.1.0-draft, §10): camada de revisão da execução — diagnóstico, proposta de reescrita e testes de validação, sempre com decisão nominal
 
 ## Versão
 
