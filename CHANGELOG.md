@@ -8,6 +8,8 @@ Daniel Candido | Sr. Product Manager | AI Strategy
 
 Atualização a partir da especificação completa (Google Doc) revisada em 16/dez/2026. Rascunho evolutivo [Premissa], mantendo a norma R0 de não-exclusividade e isolamento de falha nos modos `coupled` e `standalone`.
 
+Igualação Drive ↔ Git (16/dez/2026): esta especificação passa a ser a versão canônica única — completa, mesclada e limpa, sem referências internas — publicada com o mesmo conteúdo no GitHub, no Google Doc e no espelho Markdown do Drive.
+
 **O que foi atualizado:**
 
 - Nova seção 11 com o perfil abstrato `security-adversarial` resolvido no gateway do tenant (`bot.gateway.yaml` ou `orkestra.gateway.yaml`), acesso restrito via `allowed_only_for`, fallback determinístico para `deep-reasoning` com registro no traço e roteamento em cascata em 2 estágios: triagem econômica em `fast-light` e análise adversária sob demanda, sob o teto `max_budget_usd` padrão de US$ 0,50/run (alertas em 70% e 90%, bloqueio `FAILED_BUDGET` em 100%).
