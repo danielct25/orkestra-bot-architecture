@@ -12,7 +12,8 @@ Opera **em paralelo ou não** ao Orkestra OS: nunca exclusiva, nunca impeditiva.
 
 ## Documentação
 
-- [Especificação Completa v1.1](docs/orkestra-bot-architecture-v1.1.md)
+- [Especificação Completa v1.2-draft](docs/orkestra-bot-architecture-v1.1.md)
+- [Changelog](CHANGELOG.md)
 
 A especificação inclui:
 
@@ -21,11 +22,12 @@ A especificação inclui:
 - Envelopes canônicos de entrada e saída em JSON Schema
 - FinOps, DLP, HITL, Kill Switch e idempotência
 - Golden Dataset de 50 casos, traço observável (`trace_id = run_id`), Tool Registry, memória e prune por uso
-- Skill de auditoria `bot-audit` (rascunho v0.1.0-draft, §10): camada de revisão da execução — diagnóstico, proposta de reescrita e testes de validação, sempre com decisão nominal
+- Skill de auditoria `bot-audit` (rascunho v0.2.0-draft, §10–§11): camada de revisão da execução — diagnóstico, proposta de reescrita e testes de validação adversariais, sempre com decisão nominal
+- Perfil abstrato `security-adversarial` com cascata em 2 estágios e comandos de auditoria operacional `/audit-bot`, `/redteam-prompt` e `/triage-sec` (v1.2-draft, §11)
 
 ## Versão
 
-v1.1 — versão vigente deste repositório.
+v1.2-draft — versão vigente deste repositório (evolução sobre v1.1, 16/dez/2026; hipótese arquitetural [Premissa] até homologação).
 
 ---
 
@@ -33,5 +35,5 @@ Orkestra OS • AI Governance & FinOps at Scale | eklesy.co
 
 ## Veja também
 
-- [Orkestra OS v3.3](https://github.com/danielct25/orkestra-os)
+- [Orkestra OS v3.3.1](https://github.com/danielct25/orkestra-os)
 - [Kit PM de IA](https://github.com/danielct25/kit-pm-ia) — templates para Product Managers de IA

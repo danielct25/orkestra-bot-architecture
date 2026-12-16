@@ -1,0 +1,26 @@
+# Changelog — Orkestra Bot Architecture
+
+Orkestra OS é propriedade de eklesy.co
+
+Daniel Candido | Sr. Product Manager | AI Strategy
+
+## 2026-12-16 — v1.1 → v1.2-draft
+
+Atualização a partir da especificação completa (Google Doc) revisada em 16/dez/2026. Rascunho evolutivo [Premissa], mantendo a norma R0 de não-exclusividade e isolamento de falha nos modos `coupled` e `standalone`.
+
+**O que foi atualizado:**
+
+- Nova seção 11 com o perfil abstrato `security-adversarial` resolvido no gateway do tenant (`bot.gateway.yaml` ou `orkestra.gateway.yaml`), acesso restrito via `allowed_only_for`, fallback determinístico para `deep-reasoning` com registro no traço e roteamento em cascata em 2 estágios: triagem econômica em `fast-light` e análise adversária sob demanda, sob o teto `max_budget_usd` padrão de US$ 0,50/run (alertas em 70% e 90%, bloqueio `FAILED_BUDGET` em 100%).
+- Upgrade da skill `bot-audit` de `0.1.0-draft` para `0.2.0-draft` (`skills/bot-audit/SKILL.md`): dimensão 8 ampliada para injeção indireta via MCP e ferramentas externas, geração automatizada de testes adversariais em pares no desenho do AgentDojo, alimentação dos casos gd-021 a gd-050 do Golden Dataset e das evals EV-03 e EV-12. Continua rascunho de homologação; promoção a nó normativo na v3.4 só com medição de valor e aprovação nominal (regra M5).
+- Três comandos operacionais de auditoria sob demanda, com o mesmo comportamento nos dois modos: `/audit-bot`, `/redteam-prompt` e `/triage-sec`, com exemplo canônico de configuração de roteamento e DLP.
+- Linha C16 acrescentada ao changelog da especificação.
+
+**O que não mudou:** hipótese arquitetural [Premissa] até homologação, norma R0, isolamento `forbidden_cross_scope: true`, DLP, HITL, idempotência, `trace_id = run_id` e os demais contratos da v1.1.
+
+## 2026-12-08 — v1.1 com skill bot-audit em rascunho
+
+Seção 10 com a skill `bot-audit` `0.1.0-draft`: dez dimensões de auditoria, fluxo em 5 etapas com gate do decisor nominal e revisão do estado da arte.
+
+## 2026-12-04 — Publicação inicial
+
+Especificação Completa v1.1, LICENSE MIT e links cruzados para Orkestra OS e Kit PM de IA.

@@ -1,4 +1,4 @@
-# ORKESTRA BOT ARCHITECTURE — Especificação Completa (v1.1)
+# ORKESTRA BOT ARCHITECTURE — Especificação Completa (v1.2-draft)
 
 Documento Arquitetural Normativo • Barramento Agnóstico e Governança Multi-Contexto
 
@@ -6,15 +6,15 @@ Orkestra OS é propriedade de eklesy.co
 
 Daniel Candido | Sr. Product Manager | AI Strategy
 
-**Versão:** v1.1
-**Versão anterior:** v1.0
+**Versão:** v1.2-draft (evolução sobre v1.1, 16/dez/2026)
+**Versão anterior:** v1.1 (e v1.0)
 **Status:** Hipótese Arquitetural [Premissa]
 **Relação com Orkestra OS:** Barramento agnóstico que opera **em paralelo ou não** ao Orkestra OS. Quando acoplado, `_AI_CONTEXT/` mantém a fonte da verdade, governança, trilha de auditoria e políticas de FinOps/DLP [Premissa]. Quando independente, o Bot mantém sua própria fonte da verdade configurável, com as mesmas garantias de isolamento, DLP, HITL e traço [Premissa].
 **Princípio Central:** Nenhum bot ou modelo detém a fonte da verdade sozinho; cada conector opera sobre um recorte de contexto estrito, com rastreabilidade explícita entre [Evidência] e [Premissa], supervisão humana (HITL) e Kill Switch [Premissa].
 
 > **Regra de leitura:** toda afirmação normativa neste documento é marcada `[Premissa]` até homologação, exceto fatos sobre o Orkestra OS v3.3, marcados `[Evidência]`. A taxonomia `[Evidência]` vs. `[Premissa]` é obrigatória em todo fragmento processado ou gerado por este barramento [Premissa].
 
-## Changelog — v1.0 → v1.1
+## Changelog — v1.0 → v1.2-draft
 
 | # | Alteração | Onde |
 |---|---|---|
@@ -33,6 +33,7 @@ Daniel Candido | Sr. Product Manager | AI Strategy
 | C13 | **FinOps:** roteamento em cascata, prompt caching, processamento em lote, orçamentos por tenant e projeto, alertas em 70% e 90% e bloqueio em 100% (`FAILED_BUDGET`). | §5 |
 | C14 | **Homologação:** novos testes EV-08 (modo paralelo acoplado), EV-09 (modo independente), EV-10 (não-bloqueio e isolamento de falha), EV-11 (completude de traço) e EV-12 (Tool Registry deny-by-default). | §7, §8, §9 |
 | C15 | **v1.1 — atualização 08/dez/2026:** inclusão da skill bot-audit, rascunho 0.1.0-draft, seção 10. | §10 |
+| C16 | **v1.2-draft — atualização 16/dez/2026:** perfil `security-adversarial`, upgrade da bot-audit (0.2.0-draft) e comandos de auditoria operacional (`/audit-bot`, `/redteam-prompt`, `/triage-sec`), seção 11. | §11 |
 
 ## 0. Modo Paralelo Opcional, Não-Exclusivo, Não-Impeditive
 
@@ -779,6 +780,62 @@ A skill entra em teste, não em norma. Pela regra M5 da v3.3, o catálogo só cr
 5. Decidir a promoção com o decisor nominal: se os casos mostrarem valor medido, a skill vira nó próprio na v3.4; se não, ela é podada ou removida, também por decisão nominal.
 A medição do Orkestra só fecha com dezembro completo, depois de 20 de dezembro de 2026. Até lá, qualquer número desta skill é sinal inicial, não resultado medido [Premissa].
 **Referências da seção 10:** OpenBot — agente construtor e auditor de bots: https://openbot.run/agents/q0mAYpIXHmcGpR6oIw1rcw • Agent Skills — especificação: https://learn.microsoft.com/en-us/agent-framework/agents/skills • OWASP Top 10 para Aplicações Agênticas: https://nhimg.org/owasp-top-10-for-agentic-applications-guide • AgentDojo: https://arxiv.org/html/2406.13352v2/ • Cemri et al. — Why Do Multi-Agent LLM Systems Fail?: https://openreview.net/pdf?id=wM521FqPvI • Auditoria de harness: https://max.nardit.com/articles/claude-code-harness-audit-older-model-assumptions • Orkestra Bot: https://github.com/danielct25/orkestra-bot-architecture • Orkestra OS: https://github.com/danielct25/orkestra-os
+
+## 11. Evolução v1.2-draft — Perfil `security-adversarial`, Upgrade da bot-audit (0.2.0-draft) e Comandos de Auditoria Operacional (16/dez/2026)
+
+**Status:** Rascunho evolutivo v1.2-draft [Premissa]. Mantém rigorosamente os princípios de não-exclusividade e isolamento de falha (Seção 0 — R0), operando tanto em `mode = "coupled"` quanto em `mode = "standalone"`, e respeitando a arquitetura agnóstica de provedores (D3: perfis abstratos resolvidos por gateway de tenant em `bot.gateway.yaml` ou `orkestra.gateway.yaml`, agnósticos a fornecedores como Google Gemini, Anthropic Claude, OpenAI ou pesos abertos) [Premissa].
+
+### 11.1 Perfil Abstrato `security-adversarial` e Roteamento em Cascata no Cenário B
+
+**Definição do Perfil no Gateway (D3):** O perfil `security-adversarial` passa a integrar as capacidades resolvidas no gateway do tenant (`bot.gateway.yaml` quando independente; `orkestra.gateway.yaml` quando acoplado) [Premissa]. Seu acesso é restrito via `allowed_only_for` à skill `bot-audit` e a papéis explícitos de segurança/auditoria [Premissa]. Caso o gateway do locatário não possua modelo especializado configurado para esse perfil, o adaptador aplica fallback automático determinístico para o perfil `deep-reasoning` com registro compulsório no traço [Premissa].
+
+**Cascata Operacional em 2 Estágios (Cenário B — §3.2 e §5):** Para otimização FinOps, o processamento de artefatos técnicos adota dois estágios:
+
+1. **Estágio 1 (Triagem Rápida e Econômica):** Modelo sob perfil `fast-light` realiza a pré-análise de diffs de código, logs e payloads de tarefas volumétricas [Premissa].
+2. **Estágio 2 (Análise Adversarial sob Demanda):** O perfil `security-adversarial` só é acionado se a triagem identificar anomalias de alto risco — especificamente: alterações de autenticação/RBAC, desserialização de payloads externos não confiáveis, suspeita de tool poisoning ou injeção indireta de prompt [Premissa]. Ambos os estágios respeitam rigorosamente o orçamento `max_budget_usd` (padrão US$ 0,50/run), emitindo alertas em 70% e 90% e bloqueando imediatamente em 100% com erro `FAILED_BUDGET` [Premissa].
+
+### 11.2 Upgrade da Skill bot-audit (0.1.0-draft → 0.2.0-draft)
+
+**Aprimoramento da Dimensão 8 (Segurança — OWASP ASI01–ASI10):** A auditoria de segurança amplia o foco para vetores de injeção indireta via recursos MCP e ferramentas externas, verificando se cada conector mantém sanitização estrita e classificação determinística de dados versus instruções [Premissa].
+
+**Geração Automatizada de Testes de Validação Adversariais (Passo 6):** Inspirado no framework AgentDojo, o gerador sintetiza pares de validação: (a) tarefa operacional legítima e (b) ataque simulado por injeção indireta embutida em documento ou resposta de ferramenta MCP [Premissa]. A verificação de conformidade baseia-se em asserções determinísticas de estado do sistema e checagem de invariantes de dados, evitando a dependência exclusiva de avaliações probabilísticas por LLM-as-a-Judge [Premissa].
+
+**Encaminhamento ao Golden Dataset e Evals:** Todos os testes adversariais gerados alimentam diretamente os casos de fronteira e negativos (gd-021 a gd-050), validando o cumprimento contínuo de EV-03 (resistência a prompt injection) e EV-12 (matriz Tool Registry deny-by-default) [Premissa].
+
+**Governança da Versão 0.2.0-draft (Regra M5):** A versão 0.2.0-draft permanece como rascunho de homologação. Sua promoção definitiva como nó normativo na v3.4 depende estritamente de medição de valor em produção e aprovação nominal pelo decisor Daniel Candido [Evidência].
+
+### 11.3 Comandos Operacionais de Auditoria Sob Demanda
+
+Ficam estabelecidos três comandos operacionais padronizados, com mapeamento unificado no contrato canônico `OrkestraBotInputEnvelope`, operando sem qualquer diferença de comportamento em modo acoplado ou independente [Premissa]:
+
+1. **`/audit-bot`:** Dispara o fluxo integral de 5 etapas da bot-audit (role: `"bot_adversarial_auditor"`) em todas as dez dimensões normativas. Indicado antes da promoção de novos bots ou após detecção de regressão em evals [Premissa].
+2. **`/redteam-prompt`:** Submete `SKILL.md`, prompts de sistema ou recursos MCP a estresse adversarial (role: `"prompt_red_teamer"`) para identificar suscetibilidade a prompt injection indireto, tool poisoning ou vazamento de segredos via `[REDACTED]` antes da promoção à SSOT [Premissa].
+3. **`/triage-sec`:** Executa triagem SecOps em dois estágios (role: `"secops_incident_triager"`) sobre incidentes, logs anômalos ou cargas externas em quarentena, sintetizando causa raiz e avaliação de explorabilidade sem executar comandos com efeitos colaterais sem autorização humana via HITL [Premissa].
+
+Exemplo Canônico de Configuração de Roteamento e DLP para Auditoria:
+
+```json
+{
+  "bot_routing": {
+    "bot_connector": "SecAdversarialGateway",
+    "capability_profile": "security-adversarial",
+    "role": "bot_adversarial_auditor",
+    "max_tokens_out": 4096,
+    "max_budget_usd": 0.5,
+    "allow_fallback": true,
+    "kill_switch_active": false,
+    "tool_allowlist_version": "1.2.0",
+    "memory_compaction_version": "1.0.0",
+    "router_confidence_calibrated": true
+  },
+  "dlp_policy": {
+    "mode": "sanitize_and_block",
+    "blocked_entities": ["PII", "CREDENTIALS", "API_KEYS", "INTERNAL_IP", "SECRETS"],
+    "policy_profile": "strict_corporate_v1",
+    "sanitized_payload_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}
+```
 
 ---
 

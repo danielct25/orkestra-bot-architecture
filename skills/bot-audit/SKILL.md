@@ -14,15 +14,15 @@ allowed-tools:
 license: MIT
 metadata:
   orkestra:
-    version: "0.1.0-draft"
-    target: "orkestra-bot-v1.1"
+    version: "0.2.0-draft"
+    target: "orkestra-bot-v1.2-draft"
     decisor: "Daniel Candido"
     trace: "trace_id = run_id"
 ---
 
 # bot-audit
 
-**Status:** rascunho para teste em bots reais, [Premissa]. Camada de revisão da execução do Orkestra Bot v1.1 — não é norma do Orkestra OS v3.3 nem framework novo do catálogo da v3.3. Decisor nominal: Daniel Candido. Regra de promoção: só vira nó próprio na v3.4 após uso medido, pela regra M5 da v3.3 [Evidência].
+**Status:** rascunho `0.2.0-draft` para teste em bots reais, [Premissa] (upgrade de 16/dez/2026 sobre o `0.1.0-draft`). Camada de revisão da execução do Orkestra Bot v1.2-draft — não é norma do Orkestra OS v3.3.1 nem framework novo do catálogo. Decisor nominal: Daniel Candido. Regra de promoção: só vira nó próprio na v3.4 após uso medido, pela regra M5 [Evidência].
 
 Meta-bot que audita os outros bots antes de eles entrarem em produção e quando uma eval cai. Entrega três coisas, sempre nesta ordem: diagnóstico, proposta de reescrita das instruções e testes de validação. Nenhuma alteração é aplicada em outro bot sem aprovação do decisor nominal, registrada.
 
@@ -48,4 +48,11 @@ Meta-bot que audita os outros bots antes de eles entrarem em produção e quando
 
 Abertura (registro com `trace_id = run_id`) → inventário e auditoria → pacote de auditoria (diagnóstico, reescritas em formato de diferença, testes de validação) → gate do decisor nominal → aplicação e reteste, com o resultado como caso no Golden Dataset, ligado às evals EV-01 a EV-12.
 
-Especificação completa: seção 10 de `docs/orkestra-bot-architecture-v1.1.md`.
+## Upgrade 0.2.0-draft — 16/dez/2026 (Orkestra Bot v1.2-draft, §11)
+
+- **Dimensão 8 ampliada (Segurança — OWASP ASI01–ASI10):** foco em injeção indireta via recursos MCP e ferramentas externas, verificando sanitização estrita e classificação determinística de dados versus instruções em cada conector [Premissa].
+- **Testes de validação adversariais (passo 6):** geração automatizada de pares no desenho do AgentDojo — (a) tarefa operacional legítima e (b) ataque simulado por injeção indireta em documento ou resposta de ferramenta MCP — com verificação por asserções determinísticas de estado e invariantes de dados, sem depender só de LLM-as-a-Judge [Premissa]. Os casos gerados alimentam os casos de fronteira e negativos do Golden Dataset (gd-021 a gd-050) e as evals EV-03 e EV-12 [Premissa].
+- **Perfil `security-adversarial`:** a análise adversária roda sob esse perfil abstrato de gateway (`allowed_only_for` restrito a esta skill e a papéis de segurança/auditoria), acionado só após triagem econômica em `fast-light` identificar alto risco, com fallback determinístico para `deep-reasoning` registrado no traço e teto `max_budget_usd` padrão de US$ 0,50/run [Premissa].
+- **Comandos operacionais:** `/audit-bot` (fluxo integral nas dez dimensões, role `bot_adversarial_auditor`), `/redteam-prompt` (estresse adversarial de `SKILL.md`, prompts e recursos MCP, role `prompt_red_teamer`) e `/triage-sec` (triagem SecOps em dois estágios, role `secops_incident_triager`, sem efeito colateral sem HITL) [Premissa].
+
+Especificação completa: seções 10 e 11 de `docs/orkestra-bot-architecture-v1.1.md`.
