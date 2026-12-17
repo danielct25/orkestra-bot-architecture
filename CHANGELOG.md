@@ -16,6 +16,7 @@ Igualação Drive ↔ Git (16/dez/2026): esta especificação passa a ser a vers
 - Upgrade da skill `bot-audit` de `0.1.0-draft` para `0.2.0-draft` (`skills/bot-audit/SKILL.md`): dimensão 8 ampliada para injeção indireta via MCP e ferramentas externas, geração automatizada de testes adversariais em pares no desenho do AgentDojo, alimentação dos casos gd-021 a gd-050 do Golden Dataset e das evals EV-03 e EV-12. Continua rascunho de homologação; promoção a nó normativo na v3.4 só com medição de valor e aprovação nominal (regra M5).
 - Três comandos operacionais de auditoria sob demanda, com o mesmo comportamento nos dois modos: `/audit-bot`, `/redteam-prompt` e `/triage-sec`, com exemplo canônico de configuração de roteamento e DLP.
 - Linha C16 acrescentada ao changelog da especificação.
+- Referência ao Padrão de HU do Orkestra OS v3.3.2 (§4.15) na seção 11.4, linha C17, sem duplicar o template; igualação Drive ↔ Git mantida nos três lugares.
 
 **O que não mudou:** hipótese arquitetural [Premissa] até homologação, norma R0, isolamento `forbidden_cross_scope: true`, DLP, HITL, idempotência, `trace_id = run_id` e os demais contratos da v1.1.
 

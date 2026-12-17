@@ -35,5 +35,5 @@ Orkestra OS • AI Governance & FinOps at Scale | eklesy.co
 
 ## Veja também
 
-- [Orkestra OS v3.3.1](https://github.com/danielct25/orkestra-os)
+- [Orkestra OS v3.3.2](https://github.com/danielct25/orkestra-os)
 - [Kit PM de IA](https://github.com/danielct25/kit-pm-ia) — templates para Product Managers de IA

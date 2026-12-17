@@ -34,6 +34,7 @@ Daniel Candido | Sr. Product Manager | AI Strategy
 | C14 | **Homologação:** novos testes EV-08 (modo paralelo acoplado), EV-09 (modo independente), EV-10 (não-bloqueio e isolamento de falha), EV-11 (completude de traço) e EV-12 (Tool Registry deny-by-default). | §7, §8, §9 |
 | C15 | **v1.1 — atualização 08/dez/2026:** inclusão da skill bot-audit, rascunho 0.1.0-draft, seção 10. | §10 |
 | C16 | **v1.2-draft — atualização 16/dez/2026:** perfil `security-adversarial`, upgrade da bot-audit (0.2.0-draft) e comandos de auditoria operacional (`/audit-bot`, `/redteam-prompt`, `/triage-sec`), seção 11. | §11 |
+| C17 | **v1.2-draft — atualização 16/dez/2026:** referência ao Padrão de HU do Orkestra OS v3.3.2 (Mod. 1 e Mod. 2), sem duplicar o template neste documento. | §11.4 |
 
 ## 0. Modo Paralelo Opcional, Não-Exclusivo, Não-Impeditive
 
@@ -836,6 +837,10 @@ Exemplo Canônico de Configuração de Roteamento e DLP para Auditoria:
   }
 }
 ```
+
+### 11.4 Padrão de HU — referência ao Orkestra OS v3.3.2 (§4.15)
+
+As Histórias de Usuário produzidas ou consumidas por este barramento seguem o Padrão de HU do Orkestra OS v3.3.2, Doc 4, §4.15 [Evidência]: Mod. 1 padrão e Mod. 2 hardened do Trio de Produto, com IDs rastreáveis (`HU-###`, `RN-##`, `CP-##`, `CA-##`, `MSG-##`), critérios de produto por campo em tópicos sem tabelas, critérios de aceite em BDD no Mod. 2 e mensagens do sistema catalogadas por tipo [Premissa]. O template vive somente na documentação do Orkestra OS; este documento não o duplica, para as duas especificações não divergirem [Premissa]. HU que toca autenticação, RBAC, PII, pagamento ou API externa passa pelo Security Gate e pode acionar o perfil `security-adversarial` e o comando `/redteam-prompt` antes da promoção [Premissa].
 
 ---
 
