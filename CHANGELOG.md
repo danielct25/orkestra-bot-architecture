@@ -4,6 +4,17 @@ Orkestra OS é propriedade de eklesy.co
 
 Daniel Candido | Sr. Product Manager | AI Strategy
 
+## 2026-12-18 — v1.2-draft, adendo C18 (§11.5)
+
+**O que foi atualizado:**
+
+- Binding recomendado Helium/Titanium dos perfis abstratos no gateway do tenant: `fast-light`/`balanced-workhorse` → Gemini Helium; `security-adversarial`/`deep-reasoning` em `xhigh` → Gemini Titanium, somente com acesso aprovado (acesso restrito a parceiros); sem acesso, `security-adversarial` abstrato com fallback do §11.1 e HITL obrigatório. A abstração agnóstica (C4/D3) não muda.
+- Envelope de subagente `1.0.0` como contrato complementar de nível subagente para *fan-out*/*fan-in*, sem substituir os envelopes canônicos de entrada/saída do §4; `trace_id = run_id` mantido. O JSON Schema e o adapter Pydantic v2 vivem no repositório do Orkestra OS (`schemas/subagent-envelope.schema.json`, `adapters/subagent_envelope.py`, pacote em `docs/v3.3.3-patch.md`); aqui fica a governança, sem duplicar o contrato.
+- Governança do Self-Eval Gate: *partial retry* (máx. 2 por subagente), *fallback* cruzado entre famílias de modelos e escalonamento para Titanium (com acesso aprovado) e/ou HITL em `PROMPT_INJECTION_DETECTED`, `DLP_SECRET_LEAK`, `SECURITY_RISK_HIGH` e `risk_tier` alto/crítico; `dlp_status.has_secrets=true` ⇒ `blocked` + HITL, sem retry.
+- Linha C18 acrescentada ao changelog da especificação; igualação Drive ↔ Git mantida nos três lugares. Skill `bot-audit` (0.2.0-draft) intacta.
+
+**O que não mudou:** hipótese arquitetural [Premissa] até homologação, norma R0, isolamento `forbidden_cross_scope: true`, DLP, HITL, idempotência, `trace_id = run_id` e os demais contratos da v1.1/v1.2-draft.
+
 ## 2026-12-16 — v1.1 → v1.2-draft
 
 Atualização a partir da especificação completa (Google Doc) revisada em 16/dez/2026. Rascunho evolutivo [Premissa], mantendo a norma R0 de não-exclusividade e isolamento de falha nos modos `coupled` e `standalone`.

@@ -6,7 +6,7 @@ Orkestra OS é propriedade de eklesy.co
 
 Daniel Candido | Sr. Product Manager | AI Strategy
 
-**Versão:** v1.2-draft (evolução sobre v1.1, 16/dez/2026)
+**Versão:** v1.2-draft (evolução sobre v1.1, 16/dez/2026; adendo C18/§11.5 em 18/dez/2026)
 **Versão anterior:** v1.1 (e v1.0)
 **Status:** Hipótese Arquitetural [Premissa]
 **Relação com Orkestra OS:** Barramento agnóstico que opera **em paralelo ou não** ao Orkestra OS. Quando acoplado, `_AI_CONTEXT/` mantém a fonte da verdade, governança, trilha de auditoria e políticas de FinOps/DLP [Premissa]. Quando independente, o Bot mantém sua própria fonte da verdade configurável, com as mesmas garantias de isolamento, DLP, HITL e traço [Premissa].
@@ -35,6 +35,7 @@ Daniel Candido | Sr. Product Manager | AI Strategy
 | C15 | **v1.1 — atualização 08/dez/2026:** inclusão da skill bot-audit, rascunho 0.1.0-draft, seção 10. | §10 |
 | C16 | **v1.2-draft — atualização 16/dez/2026:** perfil `security-adversarial`, upgrade da bot-audit (0.2.0-draft) e comandos de auditoria operacional (`/audit-bot`, `/redteam-prompt`, `/triage-sec`), seção 11. | §11 |
 | C17 | **v1.2-draft — atualização 16/dez/2026:** referência ao Padrão de HU do Orkestra OS v3.3.2 (Mod. 1 e Mod. 2), sem duplicar o template neste documento. | §11.4 |
+| C18 | **v1.2-draft — atualização 18/dez/2026:** binding recomendado Helium/Titanium dos perfis abstratos no gateway do tenant (Titanium só com acesso aprovado; sem acesso, `security-adversarial` abstrato + HITL), envelope de subagente `1.0.0` complementar aos envelopes do §4 e governança do Self-Eval Gate (*partial retry*, *fallback* cruzado, escalonamento), em referência ao Orkestra OS v3.3.3 (§4.16), sem duplicar o contrato neste documento. | §11.5 |
 
 ## 0. Modo Paralelo Opcional, Não-Exclusivo, Não-Impeditive
 
@@ -841,6 +842,16 @@ Exemplo Canônico de Configuração de Roteamento e DLP para Auditoria:
 ### 11.4 Padrão de HU — referência ao Orkestra OS v3.3.2 (§4.15)
 
 As Histórias de Usuário produzidas ou consumidas por este barramento seguem o Padrão de HU do Orkestra OS v3.3.2, Doc 4, §4.15 [Evidência]: Mod. 1 padrão e Mod. 2 hardened do Trio de Produto, com IDs rastreáveis (`HU-###`, `RN-##`, `CP-##`, `CA-##`, `MSG-##`), critérios de produto por campo em tópicos sem tabelas, critérios de aceite em BDD no Mod. 2 e mensagens do sistema catalogadas por tipo [Premissa]. O template vive somente na documentação do Orkestra OS; este documento não o duplica, para as duas especificações não divergirem [Premissa]. HU que toca autenticação, RBAC, PII, pagamento ou API externa passa pelo Security Gate e pode acionar o perfil `security-adversarial` e o comando `/redteam-prompt` antes da promoção [Premissa].
+
+### 11.5 Perfil de Worker Recomendado e Governança no Adapter Agnóstico (envelope de subagente `1.0.0`) — linha C18
+
+O **Orkestra Bot** atua de forma agnóstica — isolado ou acoplado ao **Orkestra OS** — orquestrando *bots* e modelos plugáveis (ex.: Muse, OpenBot, GrokBot, OpenAI, Claude e Gemini) sobre contratos I/O únicos [Premissa]. Os envelopes canônicos de entrada/saída do §4 continuam valendo; o **envelope de subagente `1.0.0`** (`SubagentEnvelope`, Orkestra OS v3.3.3, §4.16) é um contrato complementar de nível subagente para *fan-out*/*fan-in* entre o orquestrador do run e cada subagente, e **não substitui** os envelopes do §4 [Premissa]. Nele, **`trace_id = run_id`** (run pai), como já valia neste documento (C5/C8) [Evidência].
+
+- **Binding recomendado dos perfis abstratos:** os perfis de capacidade continuam abstratos e resolvidos no gateway do tenant (C4, D3) [Evidência]. Como binding recomendado, `fast-light`/`balanced-workhorse` resolvem para **Gemini Helium** (`low`/`medium` na borda; `medium`/`high` em decomposição SDD/BDD e *coding*; `xhigh` apenas sob demanda, nunca ativo por padrão), aproveitando menor latência e redução de *output tokens* [Premissa]. `security-adversarial`/`deep-reasoning` em `xhigh` resolvem para **Gemini Titanium** (`high`/`xhigh`) em cibersegurança, risco elevado/LGPD e escalonamentos críticos [Premissa].
+- **Titanium com acesso restrito:** o Gemini Titanium tem acesso restrito (programa de parceiros aprovados); o escalonamento para Titanium só acontece **com acesso aprovado** no gateway do tenant [Premissa]. Sem acesso, vale o perfil abstrato `security-adversarial` com o fallback determinístico do §11.1 e **HITL obrigatório** para liberação [Premissa].
+- **Grounding estrito (`_AI_CONTEXT/`):** `closed_world_only=true`, `context_snapshot_id` e `evidence_refs` com ao menos um item são obrigatórios para regras vivas, APIs recentes e contexto multi-tenant/projeto, como regra de governança do envelope — independentemente de qualquer *knowledge cutoff* de modelo [Premissa].
+- **Retry parcial e escalonamento (Self-Eval Gate):** falhas em `SCHEMA_INVALID`, `GROUNDING_MISSING`, `CONFLICT_CROSS_ARTIFACT` ou `TOKEN_TIMEOUT`/`PROVIDER_ERROR` executam *partial retry* apenas no subagente afetado (máx. 2 tentativas), reaproveitando artefatos já aprovados, com *fallback* cruzado entre famílias de modelos na segunda tentativa [Premissa]. Eventos de `PROMPT_INJECTION_DETECTED`, `DLP_SECRET_LEAK`, `SECURITY_RISK_HIGH` ou `risk_tier` em `high`/`critical` ignoram o retry leve e escalonam para **Gemini Titanium** (com acesso aprovado; sem acesso, `security-adversarial` abstrato) e/ou **HITL** [Premissa]. `dlp_status.has_secrets=true` implica `eval_status: "blocked"`, sem retry, com HITL obrigatório [Premissa].
+- **Contrato canônico fora deste documento:** o JSON Schema (`schemas/subagent-envelope.schema.json`) e o adapter Pydantic v2 (`adapters/subagent_envelope.py`) vivem no repositório do Orkestra OS, com o pacote consolidado em `docs/v3.3.3-patch.md`; este documento registra a governança e não duplica o contrato, para as duas especificações não divergirem [Premissa].
 
 ---
 
